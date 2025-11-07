@@ -1,0 +1,558 @@
+
+<div id="thanksgiving-wordsearch-widget" class="tw-wrap" aria-label="Thanksgiving word search">
+  <style>
+    
+    :root{
+      --accent:#b4581b;
+      --accent-2:#f2a950;
+      --bg:#fffaf6;
+      --muted:#6b6b6b;
+      --found:#3aa76d;
+      --grid-gap:4px;
+      --cell-size:42px;
+      --radius:12px;
+      --shadow: 0 6px 20px rgba(0,0,0,0.08);
+      --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    .tw-wrap{
+      font-family:var(--font-sans);
+      background:linear-gradient(180deg, var(--bg), #fff);
+      padding:18px;
+      border-radius:16px;
+      box-shadow:var(--shadow);
+      max-width:980px;
+      margin:12px auto;
+      color:#111;
+    }
+    .tw-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    .tw-title{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .tw-title h2{ margin:0; font-size:1.15rem; letter-spacing:0.2px;}
+    .tw-controls{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .tw-controls select, .tw-controls button, .tw-controls input[type="checkbox"]{
+      padding:8px 10px;
+      border-radius:10px;
+      border:1px solid #e6e3e0;
+      background:white;
+      font-size:0.95rem;
+    }
+    .tw-controls button{
+      cursor:pointer;
+      transition:transform .12s ease, box-shadow .12s;
+      background:linear-gradient(180deg,var(--accent),var(--accent-2));
+      color:white;
+      border:0;
+      box-shadow: 0 6px 14px rgba(180,88,27,0.18);
+    }
+    .tw-controls button:active{ transform:translateY(1px) }
+    .tw-main{
+      display:grid;
+      grid-template-columns: 1fr 260px;
+      gap:18px;
+    }
+    @media (max-width:900px){ .tw-main{ grid-template-columns: 1fr } }
+    .tw-grid-wrap{
+      background:linear-gradient(180deg,#fff,#fffaf4);
+      border-radius:12px;
+      padding:12px;
+      border:1px solid #f0e7df;
+    }
+    .tw-grid{
+      display:grid;
+      gap:var(--grid-gap);
+      justify-content:center;
+      touch-action:none;
+      user-select:none;
+      -webkit-user-select:none;
+    }
+    .tw-cell{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:600;
+      font-size:1.0rem;
+      border-radius:8px;
+      width:var(--cell-size);
+      height:var(--cell-size);
+      background:linear-gradient(180deg,#fff,#fff8f2);
+      box-shadow: 0 1px 0 rgba(255,255,255,0.6) inset;
+      border:1px solid rgba(0,0,0,0.04);
+      cursor:crosshair;
+    }
+    .tw-cell.selecting{ background:linear-gradient(180deg,#fdf0e2,#fde9d0); }
+    .tw-cell.found{ background:linear-gradient(180deg,#eaf9ef,#c6f0d9); color:var(--found); border:1px solid rgba(58,167,109,0.1) }
+    .tw-side{
+      padding:12px;
+      border-radius:10px;
+      border:1px solid #f0e7df;
+      background:#fff;
+      height:100%;
+    }
+    .tw-words h3{ margin:0 0 8px 0; font-size:0.95rem; color:var(--muted) }
+    .tw-list{ display:flex; flex-direction:column; gap:6px; max-height:420px; overflow:auto; padding-right:6px; }
+    .tw-word{
+      padding:8px 10px;
+      border-radius:8px;
+      font-weight:600;
+      font-size:0.95rem;
+      background:linear-gradient(180deg,#fff,#fff);
+      border:1px solid #f1ece7;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+    }
+    .tw-word.found-word{ text-decoration:line-through; color:var(--muted); background:linear-gradient(180deg,#fbfbfb,#f3f3f3); }
+    .tw-footer{ margin-top:12px; display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:0.95rem;}
+    .tw-small{ font-size:0.85rem; color:var(--muted) }
+    .controls-row{ display:flex; gap:8px; align-items:center }
+    .btn-ghost{ background:transparent;border:1px solid #e7dfd6;color: #5b5b5b;padding:8px 10px;border-radius:8px }
+  </style>
+
+  <div class="tw-header">
+    <div class="tw-title">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" aria-hidden>
+        <rect x="2" y="2" width="20" height="20" rx="6" fill="#fff2e6"></rect>
+        <path d="M7 13c1.2-2 3.5-2 5 0 1.5 2 3.8 2 5 0" stroke="#b4581b" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M8 16c2-1.5 6-1.5 8 0" stroke="#f2a950" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h2>Thanksgiving Word Search</h2>
+        <div class="tw-small">Find the seasonal words — click or drag to select letters.</div>
+      </div>
+    </div>
+
+    <div class="tw-controls" role="radiogroup" aria-label="Controls">
+      <label class="tw-small" for="sizeSelect">Size</label>
+      <select id="sizeSelect" aria-label="Grid size">
+        <option value="10">10 × 10</option>
+        <option value="12" selected>12 × 12</option>
+        <option value="14">14 × 14</option>
+        <option value="16">16 × 16</option>
+      </select>
+
+      <button id="regenBtn" title="Generate new puzzle">Regenerate</button>
+      <button id="shuffleWordsBtn" class="btn-ghost" title="Shuffle word list">Shuffle Words</button>
+      <button id="revealBtn" class="btn-ghost" title="Reveal answers">Reveal</button>
+      <button id="printBtn" class="btn-ghost" title="Print puzzle">Print</button>
+    </div>
+  </div>
+
+  <div class="tw-main">
+    <div class="tw-grid-wrap" id="gridWrap">
+      <div id="grid" class="tw-grid" role="grid" aria-label="Word search grid" tabindex="0"></div>
+    </div>
+
+    <aside class="tw-side" aria-labelledby="wordsHeading">
+      <div class="tw-words">
+        <h3 id="wordsHeading">Words to find</h3>
+        <div id="wordList" class="tw-list" aria-live="polite"></div>
+      </div>
+      <div style="height:14px"></div>
+      <div class="tw-footer">
+        <div class="tw-small" id="status">0 / 0 found</div>
+        <div class="controls-row">
+          <div class="tw-small">Hint:</div>
+          <input id="hintCheckbox" type="checkbox" aria-label="Highlight unused letters" title="Mark unused letters when checked" />
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    /* --- Thanksgiving Word Search Widget JS --- */
+
+    (function(){
+      // Default word list (customize as desired)
+      const defaultWords = [
+        "turkey", "pilgrim", "harvest", "gratitude", "stuffing", "cranberry",
+        "pumpkin", "cornucopia", "family", "feast", "autumn", "yams",
+        "sides", "mashed", "pie", "gather", "thanks", "blessings"
+      ].map(w => w.toUpperCase());
+
+      // DOM
+      const gridEl = document.getElementById('grid');
+      const wordListEl = document.getElementById('wordList');
+      const sizeSelect = document.getElementById('sizeSelect');
+      const regenBtn = document.getElementById('regenBtn');
+      const shuffleWordsBtn = document.getElementById('shuffleWordsBtn');
+      const revealBtn = document.getElementById('revealBtn');
+      const printBtn = document.getElementById('printBtn');
+      const statusEl = document.getElementById('status');
+      const hintCheckbox = document.getElementById('hintCheckbox');
+
+      // State
+      let size = parseInt(sizeSelect.value,10);
+      let words = [...defaultWords];
+      let grid = [];
+      let placements = []; // {word, row, col, dir:[dr,dc], found}
+      let selecting = false;
+      let selectionStart = null;
+      let selectionEnd = null;
+      let foundCount = 0;
+      let lastTouchId = null;
+
+      // Directions allowed (8-way)
+      const DIRECTIONS = [
+        [-1,0], [1,0], [0,-1], [0,1],
+        [-1,-1], [-1,1], [1,-1], [1,1]
+      ];
+
+      // Utility: shuffle array
+      function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
+
+      // Create empty grid
+      function createEmptyGrid(n){
+        return new Array(n).fill(0).map(()=> new Array(n).fill(''));
+      }
+
+      // Try to place a word into grid
+      function placeWord(grid, word){
+        const n = grid.length;
+        const positions = [];
+        for(let r=0;r<n;r++){
+          for(let c=0;c<n;c++){
+            for(const d of DIRECTIONS){
+              const dr=d[0], dc=d[1];
+              let rr=r, cc=c, ok=true;
+              for(let k=0;k<word.length;k++){
+                if(rr < 0 || rr >= n || cc < 0 || cc >= n){ ok=false; break; }
+                const ch = grid[rr][cc];
+                if(ch !== '' && ch !== word[k]){ ok=false; break; }
+                rr += dr; cc += dc;
+              }
+              if(!ok) continue;
+              // Passed checks, record position
+              positions.push({r,c,dr,dc});
+            }
+          }
+        }
+        if(positions.length===0) return null;
+        const pick = positions[Math.floor(Math.random()*positions.length)];
+        let rr = pick.r, cc = pick.c;
+        for(let k=0;k<word.length;k++){
+          grid[rr][cc] = word[k];
+          rr += pick.dr; cc += pick.dc;
+        }
+        return { word, row:pick.r, col:pick.c, dir:[pick.dr,pick.dc], found:false };
+      }
+
+      // Generate puzzle: place words, fill remainder
+      function generatePuzzle(n, wordArray){
+        let tries = 0;
+        while(tries < 6){
+          tries++;
+          let g = createEmptyGrid(n);
+          let placementsLocal = [];
+          const wordsSorted = [...wordArray].sort((a,b)=> b.length - a.length); // place long first
+          let fail = false;
+          for(const w of wordsSorted){
+            const placement = placeWord(g, w);
+            if(!placement){ fail=true; break; }
+            placementsLocal.push(placement);
+          }
+          if(fail) continue;
+          // fill remaining with random letters
+          const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+          for(let r=0;r<n;r++){
+            for(let c=0;c<n;c++){
+              if(g[r][c]==='') g[r][c] = alphabet[Math.floor(Math.random()*alphabet.length)];
+            }
+          }
+          return {g, placementsLocal};
+        }
+        // If can't pack within tries, try with larger size fallback
+        return null;
+      }
+
+      // Render grid into DOM
+      function renderGrid(){
+        gridEl.innerHTML='';
+        gridEl.style.gridTemplateColumns = `repeat(${size}, ${getComputedStyle(document.documentElement).getPropertyValue('--cell-size') || 'var(--cell-size)'} )`;
+        gridEl.classList.add('tw-grid');
+        gridEl.setAttribute('style', `display:grid; gap:var(--grid-gap); grid-template-columns: repeat(${size}, ${getComputedStyle(document.documentElement).getPropertyValue('--cell-size') || 'var(--cell-size)'} );`);
+
+        for(let r=0;r<size;r++){
+          for(let c=0;c<size;c++){
+            const cell = document.createElement('div');
+            cell.className = 'tw-cell';
+            cell.setAttribute('data-row', r);
+            cell.setAttribute('data-col', c);
+            cell.setAttribute('role','gridcell');
+            cell.setAttribute('aria-label', `Row ${r+1} Column ${c+1} Letter ${grid[r][c]}`);
+            cell.textContent = grid[r][c];
+            gridEl.appendChild(cell);
+          }
+        }
+        updateWordListUI();
+        updateStatus();
+      }
+
+      // Update side word list
+      function updateWordListUI(){
+        wordListEl.innerHTML='';
+        for(const p of placements){
+          const el = document.createElement('div');
+          el.className = 'tw-word' + (p.found? ' found-word' : '');
+          el.textContent = p.word;
+          el.setAttribute('data-word', p.word);
+          wordListEl.appendChild(el);
+        }
+      }
+
+      // Update status text
+      function updateStatus(){
+        statusEl.textContent = `${foundCount} / ${placements.length} found`;
+      }
+
+      // Reset found & UI classes
+      function resetFound(){
+        foundCount = 0;
+        for(const p of placements) p.found = false;
+        document.querySelectorAll('.tw-cell').forEach(n => n.classList.remove('found'));
+        document.querySelectorAll('.tw-word').forEach(n => n.classList.remove('found-word'));
+        updateStatus();
+      }
+
+      // Check selection (from start to end) if matches any word placement
+      function checkSelection(r1,c1,r2,c2){
+        const dr = Math.sign(r2 - r1);
+        const dc = Math.sign(c2 - c1);
+        // selection length
+        const len = Math.max(Math.abs(r2 - r1), Math.abs(c2 - c1)) + 1;
+        // produce string
+        let chars = [];
+        let rr=r1, cc=c1;
+        for(let i=0;i<len;i++){
+          if(rr < 0 || rr >= size || cc < 0 || cc >= size) break;
+          chars.push(grid[rr][cc]);
+          rr += dr; cc += dc;
+        }
+        const s = chars.join('');
+        const sr = chars.slice().reverse().join('');
+        for(const p of placements){
+          if(p.found) continue;
+          if(p.word === s || p.word === sr){
+            markFound(p);
+            return true;
+          }
+        }
+        return false;
+      }
+
+      // Mark placement as found & highlight cells
+      function markFound(p){
+        p.found = true;
+        foundCount++;
+        // highlight cells along placement
+        let rr = p.row, cc = p.col;
+        for(let k=0;k<p.word.length;k++){
+          const selector = `.tw-cell[data-row="${rr}"][data-col="${cc}"]`;
+          const el = document.querySelector(selector);
+          if(el) el.classList.add('found');
+          rr += p.dir[0]; cc += p.dir[1];
+        }
+        // mark word
+        const wordEls = wordListEl.querySelectorAll('.tw-word');
+        wordEls.forEach(e => { if(e.getAttribute('data-word') === p.word) e.classList.add('found-word'); });
+        updateStatus();
+        if(foundCount === placements.length){
+          setTimeout(()=> alert('Great job — you found all the words! 🦃'), 150);
+        }
+      }
+
+      // Reveal solutions
+      function revealAll(){
+        for(const p of placements){
+          if(!p.found) markFound(p);
+        }
+      }
+
+      // UI helpers for selection visuals
+      function setSelectingCells(r1,c1,r2,c2){
+        document.querySelectorAll('.tw-cell.selecting').forEach(n=>n.classList.remove('selecting'));
+        const dr = Math.sign(r2 - r1);
+        const dc = Math.sign(c2 - c1);
+        const len = Math.max(Math.abs(r2 - r1), Math.abs(c2 - c1)) + 1;
+        let rr=r1, cc=c1;
+        for(let i=0;i<len;i++){
+          const el = document.querySelector(`.tw-cell[data-row="${rr}"][data-col="${cc}"]`);
+          if(el) el.classList.add('selecting');
+          rr += dr; cc += dc;
+        }
+      }
+
+      // Convert event target to row/col
+      function rcFromTarget(target){
+        if(!target) return null;
+        if(!target.classList.contains('tw-cell')) return null;
+        return [parseInt(target.getAttribute('data-row'),10), parseInt(target.getAttribute('data-col'),10)];
+      }
+
+      // Pointer event handlers (supports mouse & touch)
+      function onPointerDown(evt){
+        const t = (evt.touches && evt.touches[0]) ? evt.touches[0] : evt;
+        const el = document.elementFromPoint(t.clientX, t.clientY);
+        const rc = rcFromTarget(el);
+        if(!rc) return;
+        selecting = true;
+        selectionStart = rc;
+        selectionEnd = rc;
+        setSelectingCells(selectionStart[0], selectionStart[1], selectionEnd[0], selectionEnd[1]);
+        evt.preventDefault();
+      }
+
+      function onPointerMove(evt){
+        if(!selecting) return;
+        const t = (evt.touches && evt.touches[0]) ? evt.touches[0] : evt;
+        const el = document.elementFromPoint(t.clientX, t.clientY);
+        const rc = rcFromTarget(el);
+        if(!rc) return;
+        selectionEnd = rc;
+        setSelectingCells(selectionStart[0], selectionStart[1], selectionEnd[0], selectionEnd[1]);
+        evt.preventDefault();
+      }
+
+      function onPointerUp(evt){
+        if(!selecting) return;
+        selecting = false;
+        const ok = checkSelection(selectionStart[0], selectionStart[1], selectionEnd[0], selectionEnd[1]);
+        document.querySelectorAll('.tw-cell.selecting').forEach(n => n.classList.remove('selecting'));
+        selectionStart = null;
+        selectionEnd = null;
+      }
+
+      // Keyboard support: arrow select + Enter to submit selection
+      let kbStart = null;
+      function onGridKeyDown(e){
+        const focus = document.activeElement;
+        // choose starting cell if none
+        if(!kbStart){
+          const firstCell = document.querySelector('.tw-cell');
+          if(firstCell) firstCell.focus();
+          kbStart = [0,0];
+        }
+        const k = e.key;
+        if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){
+          e.preventDefault();
+          let [r,c] = kbStart;
+          if(k==='ArrowUp') r = Math.max(0, r-1);
+          if(k==='ArrowDown') r = Math.min(size-1, r+1);
+          if(k==='ArrowLeft') c = Math.max(0, c-1);
+          if(k==='ArrowRight') c = Math.min(size-1, c+1);
+          kbStart = [r,c];
+          const el = document.querySelector(`.tw-cell[data-row="${r}"][data-col="${c}"]`);
+          if(el) el.focus();
+        } else if(k === 'Enter'){
+          // try selecting 1 letter to 1 letter (single cell)
+          if(kbStart){
+            checkSelection(kbStart[0], kbStart[1], kbStart[0], kbStart[1]);
+          }
+        }
+      }
+
+      // Public: build puzzle and wire events
+      function build(){
+        size = parseInt(sizeSelect.value,10);
+        // attempt to generate; if fail, increase size automatically a bit
+        let attempt = generatePuzzle(size, words);
+        if(!attempt){
+          // increase size until success (avoid infinite loop)
+          let s = Math.min(size + 2, 18);
+          let ok = false;
+          while(s <= 20){
+            attempt = generatePuzzle(s, words);
+            if(attempt){ ok=true; size = s; sizeSelect.value = String(s); break; }
+            s++;
+          }
+          if(!ok){
+            alert('Could not pack words into the grid. Try reducing the word list or selecting a larger size.');
+            return;
+          }
+        }
+
+        grid = attempt.g;
+        placements = attempt.placementsLocal;
+        // store canonical uppercase words to compare
+        placements.forEach(p => p.word = p.word.toUpperCase());
+        // shuffle display positions of words in side list
+        placements = shuffle(placements);
+        renderGrid();
+        resetFound();
+      }
+
+      // Event wiring
+      function attachEvents(){
+        // pointer / touch events on grid container
+        const container = document.getElementById('gridWrap');
+        container.addEventListener('mousedown', onPointerDown);
+        window.addEventListener('mousemove', onPointerMove);
+        window.addEventListener('mouseup', onPointerUp);
+
+        // touch
+        container.addEventListener('touchstart', onPointerDown, {passive:false});
+        container.addEventListener('touchmove', onPointerMove, {passive:false});
+        container.addEventListener('touchend', onPointerUp);
+
+        // keyboard
+        gridEl.addEventListener('keydown', onGridKeyDown);
+
+        // control buttons
+        regenBtn.addEventListener('click', ()=>{ build(); });
+        sizeSelect.addEventListener('change', ()=>{ build(); });
+        shuffleWordsBtn.addEventListener('click', ()=>{ words = shuffle(words); build(); });
+        revealBtn.addEventListener('click', ()=>{ revealAll(); });
+        printBtn.addEventListener('click', ()=>{ window.print(); });
+
+        // hint: mark unused letters visually by greying cells not part of any found word
+        hintCheckbox.addEventListener('change', (e)=>{
+          const hintOn = e.target.checked;
+          document.querySelectorAll('.tw-cell').forEach(cell=>{
+            cell.style.opacity = hintOn ? '0.95' : '';
+          });
+          // subtle: reduce opacity for letters not part of any solution (ONLY when hint on)
+          if(hintOn){
+            // compute solution cell set
+            const solSet = new Set();
+            for(const p of placements){
+              let rr=p.row, cc=p.col;
+              for(let k=0;k<p.word.length;k++){
+                solSet.add(`${rr},${cc}`);
+                rr += p.dir[0]; cc += p.dir[1];
+              }
+            }
+            document.querySelectorAll('.tw-cell').forEach(cell=>{
+              const rr = cell.getAttribute('data-row'), cc = cell.getAttribute('data-col');
+              if(!solSet.has(`${rr},${cc}`)) cell.style.opacity='0.45';
+            });
+          } else {
+            document.querySelectorAll('.tw-cell').forEach(cell=> cell.style.opacity='');
+          }
+        });
+      }
+
+      // Initial start
+      (function init(){
+        // ensure words are uppercase no-spaces
+        words = words.map(w => w.replace(/[^A-Z]/gi,'').toUpperCase()).filter(Boolean);
+        attachEvents();
+        build();
+      })();
+
+    })();
+  </script>
+</div>
